@@ -1,6 +1,7 @@
 // The MCP tools: what Claude can ask this server, and how answers are worded.
 
 import { matchesLine, matchesText, normalize, resolveStation, searchStations, StationNotFound } from "./match.ts";
+import { NJT_LINES, type LineInfo } from "./lines.ts";
 import { NjtError } from "./njt.ts";
 import { etParts, etWallToEpoch, formatClock, formatDayClock, formatDuration, parseNjtTime, relativeMinutes } from "./time.ts";
 import type { Capacity, RailSource, ScheduleItem, Station, StationMessage, Stop, TrainStopList } from "./types.ts";
@@ -1116,6 +1117,93 @@ const elevatorStatus: ToolDef = {
   },
 };
 
+function findLine(query: string): LineInfo | undefined {
+  const q = normalize(query);
+  return NJT_LINES.find(
+    (l) =>
+      [l.name, l.short, ...l.nicknames].some((n) => normalize(n) === q) ||
+      matchesLine({ LINE: l.name, LINEABBREVIATION: l.short, LINECODE: "" }, query),
+  );
+}
+
+/** Stations a line's trains stop at, longest run first, from a board with stops. */
+function stationsOnBoard(items: ScheduleItem[], line: LineInfo): { code: string; name: string }[] {
+  const seen = new Map<string, string>();
+  const trains = items
+    .filter((i) => matchesLine(i, line.query))
+    .sort((a, b) => (b.STOPS?.length ?? 0) - (a.STOPS?.length ?? 0));
+  for (const t of trains) for (const s of t.STOPS ?? []) if (!seen.has(s.STATION_2CHAR)) seen.set(s.STATION_2CHAR, s.STATIONNAME);
+  return [...seen].map(([code, name]) => ({ code, name }));
+}
+
+const listLines: ToolDef = {
+  name: "list_lines",
+  title: "NJ Transit rail lines",
+  description:
+    "Every NJ Transit rail line with its short name, nicknames and where it runs. Give a line to also see the " +
+    "stations its trains are stopping at today, or a station to see which lines are leaving it right now.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      line: { type: "string", description: "A line name or nickname, e.g. \"Coast Line\" or \"NEC\"." },
+      station: { type: "string", description: "A station name or code, to see which lines serve it right now." },
+    },
+    additionalProperties: false,
+  },
+  annotations: READ_ONLY,
+  async run(args, ctx) {
+    const now = ctx.now();
+    const lineQ = str(args, "line");
+    const stQ = str(args, "station");
+    if (lineQ) {
+      const line = findLine(lineQ);
+      if (!line) {
+        return text(`No NJ Transit rail line matches "${lineQ}". Lines: ${NJT_LINES.map((l) => l.name).join(", ")}.`, {
+          line: null,
+        });
+      }
+      // A hub's board can be missing (sample data, or a code NJ Transit doesn't use); the line info still helps.
+      const board = await ctx.source.boardWithStops(line.hub).catch(() => undefined);
+      const stops = board ? stationsOnBoard(board.ITEMS ?? [], line) : [];
+      const from = board?.STATIONNAME;
+      const nick = line.nicknames.length ? ` (also called ${line.nicknames.join(", ")})` : "";
+      const body =
+        `${line.name}, ${line.short}${nick}: ${line.runs}.\n` +
+        (stops.length
+          ? `Stations on today's trains from ${from}: ${stops.map((s) => s.name).join(", ")}.`
+          : from
+            ? `No ${line.short} trains on the ${from} board right now, so I can't list its stations.`
+            : `I can't see a departure board for this line right now, so I can't list its stations.`);
+      return text(`${body}\n\n${footer(ctx.source, now)}`, {
+        line: { name: line.name, short: line.short, nicknames: line.nicknames, runs: line.runs },
+        stations: stops,
+        sampleData: ctx.source.mode === "mock",
+      });
+    }
+    if (stQ) {
+      const st = await station(ctx, stQ);
+      const items = (await ctx.source.departures(st.STATION_2CHAR)).ITEMS ?? [];
+      const here = NJT_LINES.filter((l) => items.some((i) => matchesLine(i, l.query)));
+      const amtrak = items.some((i) => isAmtrak(i));
+      const body = here.length
+        ? `Lines leaving ${st.STATIONNAME} right now: ${here.map((l) => `${l.name} (${l.short})`).join(", ")}${amtrak ? ", plus Amtrak" : ""}.`
+        : `No NJ Transit trains on the ${st.STATIONNAME} board right now.`;
+      return text(`${body}\n\n${footer(ctx.source, now)}`, {
+        station: { code: st.STATION_2CHAR, name: st.STATIONNAME },
+        lines: here.map((l) => ({ name: l.name, short: l.short })),
+        amtrak,
+        sampleData: ctx.source.mode === "mock",
+      });
+    }
+    const body =
+      "NJ Transit rail lines:\n" +
+      NJT_LINES.map((l) => `- ${l.name} (${l.short})${l.nicknames.length ? `, "${l.nicknames.join('", "')}"` : ""}: ${l.runs}`).join("\n");
+    return text(body, {
+      lines: NJT_LINES.map(({ name, short, nicknames, runs }) => ({ name, short, nicknames, runs })),
+    });
+  },
+};
+
 const serviceAlerts: ToolDef = {
   name: "service_alerts",
   title: "NJ Transit rail service alerts",
@@ -1159,7 +1247,7 @@ const serviceAlerts: ToolDef = {
   },
 };
 
-export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, findStation];
+export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, listLines, findStation];
 
 /** Run a tool by name, turning expected problems into readable tool errors. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {

@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.11 (Nov 28, 2026)
+- New tool `list_lines`: every NJ Transit rail line with its short name, nicknames and where it runs. Give a line to see the stations its trains are stopping at today, or a station to see which lines are leaving it now.
+
 ## 0.1.10 (Nov 27, 2026)
 - First MCP prompt, `commute_briefing`: pick it in your client for a short summary of your next trains, a backup, and any alerts on your stations. Takes optional home and away stations, or uses COMMUTE_HOME and COMMUTE_AWAY.
 - The server now answers `prompts/get` and advertises prompts when it starts up.

@@ -42,7 +42,7 @@ test("notifications get 202 with no body", async () => {
 test("tools/list returns all tools with schemas", async () => {
   const r = await rpc(app, { jsonrpc: "2.0", id: 3, method: "tools/list" });
   const names = r.body.result.tools.map((t: { name: string }) => t.name).sort();
-  assert.deepEqual(names, ["elevator_status", "find_station", "last_train", "leave_by", "my_commute", "next_departures", "plan_trip", "service_alerts", "train_status", "trains_near"]);
+  assert.deepEqual(names, ["elevator_status", "find_station", "last_train", "leave_by", "list_lines", "my_commute", "next_departures", "plan_trip", "service_alerts", "train_status", "trains_near"]);
   for (const t of r.body.result.tools) {
     assert.equal(t.inputSchema.type, "object");
     assert.ok(t.description.length > 40);
@@ -315,4 +315,20 @@ test("commute_briefing prompt is listed and fills in stations", async () => {
   assert.match(text, /service_alerts/);
   const bad = await rpc(app, { jsonrpc: "2.0", id: 3, method: "prompts/get", params: { name: "nope" } });
   assert.equal(bad.body.error.code, -32602);
+});
+
+test("list_lines lists every line, a line's stations, and a station's lines", async () => {
+  const all = await call("list_lines", {});
+  assert.ok(all.body.result.structuredContent.lines.length >= 12);
+  const coast = await call("list_lines", { line: "coast line" });
+  assert.equal(coast.body.result.structuredContent.line.short, "NJCL");
+  assert.ok(coast.body.result.structuredContent.stations.length > 2);
+  const np = await call("list_lines", { station: "Newark Penn" });
+  const shorts = np.body.result.structuredContent.lines.map((l: { short: string }) => l.short);
+  assert.ok(shorts.includes("NEC"));
+  const main = await call("list_lines", { line: "main line" });
+  assert.equal(main.body.result.structuredContent.line.short, "MAIN");
+  assert.equal(main.body.result.isError, undefined);
+  const bad = await call("list_lines", { line: "hogwarts express" });
+  assert.match(bad.body.result.content[0].text, /No NJ Transit rail line/);
 });

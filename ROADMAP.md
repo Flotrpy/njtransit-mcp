@@ -15,7 +15,7 @@ Add new ideas at the bottom.
 - [x] `trains_near` (Nov 25): given a latitude/longitude, list trains moving nearby (getVehicleData; sample data needs positions too).
 - [x] `elevator_status` (Nov 26): elevator, escalator and accessibility alerts for a station or system-wide.
 - [x] MCP prompt `commute_briefing` (Nov 27): a ready-made prompt that calls my_commute and service_alerts for a short summary.
-- [ ] `list_lines`: every line with its nickname, and which stations it serves (from sample data and live boards).
+- [x] `list_lines` (Nov 28): every line with its nicknames and route, a line's stations from today's boards, or the lines at a station.
 - [ ] Resource template `njt://station/{code}`: station name, lines, and current alerts as an MCP resource.
 - [ ] `delay_report`: how late each line is running right now, from the boards of a few hub stations (NY, SE, NP, TR, HB).
 - [ ] `server_status` tool: data mode, cache hits, tokens used today, NJ Transit reachable or not.
