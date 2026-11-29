@@ -5,11 +5,11 @@
 // Spec: https://modelcontextprotocol.io/specification/2025-06-18/basic/transports
 
 import { PROMPTS } from "./prompts.ts";
-import { callTool, TOOLS, type ToolContext } from "./tools.ts";
+import { callTool, readStationResource, STATION_TEMPLATE, TOOLS, type ToolContext } from "./tools.ts";
 import type { Config, RailSource } from "./types.ts";
 
 export const SERVER_NAME = "njtransit-trains";
-export const SERVER_VERSION = "0.1.11";
+export const SERVER_VERSION = "0.1.12";
 const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const LATEST = SUPPORTED_VERSIONS[0];
 
@@ -92,7 +92,7 @@ export function createApp(source: RailSource, cfg: Config, now: () => number = D
           id: msg.id ?? null,
           result: {
             protocolVersion: SUPPORTED_VERSIONS.includes(asked) ? asked : LATEST,
-            capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
+            capabilities: { tools: { listChanged: false }, prompts: { listChanged: false }, resources: { listChanged: false } },
             serverInfo: { name: SERVER_NAME, title: "NJ Transit Trains", version: SERVER_VERSION },
             instructions: INSTRUCTIONS,
           },
@@ -123,6 +123,31 @@ export function createApp(source: RailSource, cfg: Config, now: () => number = D
       }
       case "resources/list":
         return { jsonrpc: "2.0", id: msg.id ?? null, result: { resources: [] } };
+      case "resources/templates/list":
+        return {
+          jsonrpc: "2.0",
+          id: msg.id ?? null,
+          result: {
+            resourceTemplates: [
+              {
+                uriTemplate: STATION_TEMPLATE,
+                name: "station",
+                title: "NJ Transit station",
+                description: "A station's name, the lines leaving it right now and its current alerts. Code is the 2-letter station code (or a name).",
+                mimeType: "application/json",
+              },
+            ],
+          },
+        };
+      case "resources/read": {
+        try {
+          const contents = await readStationResource(String(msg.params?.uri ?? ""), ctx);
+          return { jsonrpc: "2.0", id: msg.id ?? null, result: { contents: [contents] } };
+        } catch (e) {
+          // MCP's code for a resource that doesn't exist.
+          return rpcError(msg.id, -32002, e instanceof Error ? e.message : String(e));
+        }
+      }
       case "prompts/list":
         return {
           jsonrpc: "2.0",

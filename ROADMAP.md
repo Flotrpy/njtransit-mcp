@@ -16,7 +16,7 @@ Add new ideas at the bottom.
 - [x] `elevator_status` (Nov 26): elevator, escalator and accessibility alerts for a station or system-wide.
 - [x] MCP prompt `commute_briefing` (Nov 27): a ready-made prompt that calls my_commute and service_alerts for a short summary.
 - [x] `list_lines` (Nov 28): every line with its nicknames and route, a line's stations from today's boards, or the lines at a station.
-- [ ] Resource template `njt://station/{code}`: station name, lines, and current alerts as an MCP resource.
+- [x] Resource template `njt://station/{code}` (Nov 29): station name, lines leaving now, and current alerts as an MCP resource.
 - [ ] `delay_report`: how late each line is running right now, from the boards of a few hub stations (NY, SE, NP, TR, HB).
 - [ ] `server_status` tool: data mode, cache hits, tokens used today, NJ Transit reachable or not.
 - [ ] Hoboken-side sample data: add Main/Bergen, Montclair-Boonton and Raritan Valley lines to `mock.ts`.

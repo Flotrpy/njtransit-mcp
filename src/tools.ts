@@ -1247,6 +1247,34 @@ const serviceAlerts: ToolDef = {
   },
 };
 
+/** URI template for a station resource. */
+export const STATION_TEMPLATE = "njt://station/{code}";
+
+/**
+ * Read njt://station/{code}: the station's name, the lines leaving it now and its current alerts, as JSON.
+ * Throws InputError for a URI that isn't a station resource or a station that doesn't exist.
+ */
+export async function readStationResource(uri: string, ctx: ToolContext): Promise<{ uri: string; mimeType: string; text: string }> {
+  const m = /^njt:\/\/station\/([^/?#]+)$/i.exec(uri);
+  if (!m) throw new InputError(`Not a station resource: ${uri}. Use ${STATION_TEMPLATE}.`);
+  const st = await station(ctx, decodeURIComponent(m[1]));
+  const [board, alerts] = await Promise.all([
+    ctx.source.departures(st.STATION_2CHAR).catch(() => undefined),
+    currentAlerts(ctx, st.STATION_2CHAR),
+  ]);
+  const items = board?.ITEMS ?? [];
+  const data = {
+    code: st.STATION_2CHAR,
+    name: st.STATIONNAME,
+    lines: NJT_LINES.filter((l) => items.some((i) => matchesLine(i, l.query))).map((l) => ({ name: l.name, short: l.short })),
+    amtrak: items.some((i) => isAmtrak(i)),
+    alerts: alerts.map((a) => ({ text: a.MSG_TEXT.trim(), posted: a.t !== undefined ? formatDayClock(a.t) : null })),
+    asOf: formatDayClock(ctx.now()),
+    sampleData: ctx.source.mode === "mock",
+  };
+  return { uri: `njt://station/${st.STATION_2CHAR}`, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
+}
+
 export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, listLines, findStation];
 
 /** Run a tool by name, turning expected problems into readable tool errors. */

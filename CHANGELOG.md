@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.12 (Nov 29, 2026)
+- First MCP resource template, `njt://station/{code}`: a station's name, the lines leaving it now and its current alerts, as JSON a client can attach to a chat. Works with a 2-letter code or a station name.
+- The server now answers `resources/templates/list` and `resources/read`, and advertises resources when it starts up.
+
 ## 0.1.11 (Nov 28, 2026)
 - New tool `list_lines`: every NJ Transit rail line with its short name, nicknames and where it runs. Give a line to see the stations its trains are stopping at today, or a station to see which lines are leaving it now.
 

@@ -332,3 +332,19 @@ test("list_lines lists every line, a line's stations, and a station's lines", as
   const bad = await call("list_lines", { line: "hogwarts express" });
   assert.match(bad.body.result.content[0].text, /No NJ Transit rail line/);
 });
+
+test("station resource template lists and reads, and unknown stations are errors", async () => {
+  const t = await rpc(app, { jsonrpc: "2.0", id: 1, method: "resources/templates/list" });
+  assert.equal(t.body.result.resourceTemplates[0].uriTemplate, "njt://station/{code}");
+  const r = await rpc(app, { jsonrpc: "2.0", id: 2, method: "resources/read", params: { uri: "njt://station/SE" } });
+  const c = r.body.result.contents[0];
+  assert.equal(c.mimeType, "application/json");
+  const data = JSON.parse(c.text);
+  assert.equal(data.code, "SE");
+  assert.ok(data.alerts.some((a: { text: string }) => /Elevator/.test(a.text)));
+  assert.ok(data.lines.length > 0);
+  const bad = await rpc(app, { jsonrpc: "2.0", id: 3, method: "resources/read", params: { uri: "njt://station/ZZZZ-nowhere" } });
+  assert.equal(bad.body.error.code, -32002);
+  const wrong = await rpc(app, { jsonrpc: "2.0", id: 4, method: "resources/read", params: { uri: "https://example.com" } });
+  assert.equal(wrong.body.error.code, -32002);
+});

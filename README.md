@@ -32,6 +32,8 @@ data**, so you can try everything before signing up.
 | `list_lines` | Every rail line with nicknames and route, a line's stations, or the lines at a station. |
 | `elevator_status` | Elevator, escalator and accessibility alerts for a station or system-wide. |
 
+Resource: `njt://station/{code}` gives a station's lines and current alerts as JSON.
+
 Prompt: `commute_briefing` gives a short summary of your next trains and any alerts on your stations (optional `home` and `away`).
 | `find_station` | Station names to 2-letter codes. Knows nicknames like "Penn Station", "EWR", "Secaucus". |
 
@@ -52,7 +54,7 @@ Needs Node.js 22.18 or newer (runs the TypeScript directly, no build step).
 
 ```bash
 cd njtransit-mcp
-npm test                                   # 52 tests
+npm test                                   # 53 tests
 npm run try -- next_departures '{"station":"secaucus"}'
 npm run try -- plan_trip '{"from":"metropark","to":"penn station"}'
 npm start                                  # MCP server at http://127.0.0.1:8787/mcp
