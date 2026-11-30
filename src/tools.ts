@@ -1247,6 +1247,101 @@ const serviceAlerts: ToolDef = {
   },
 };
 
+/** Hub stations whose boards together show nearly every line. */
+const DELAY_HUBS = ["NY", "SE", "NP", "TR", "HB"];
+/** A train this many minutes behind counts as late. */
+const LATE_MIN = 5;
+
+export interface LineDelay {
+  line: string;
+  short: string;
+  trains: number;
+  late: number;
+  cancelled: number;
+  averageMinutesLate: number;
+  worst: { train: string; minutesLate: number; destination: string } | null;
+}
+
+/** Group trains (one entry per train) by line and sum up how late each line runs. */
+export function summarizeDelays(items: ScheduleItem[]): LineDelay[] {
+  const byTrain = new Map<string, ScheduleItem>();
+  for (const i of items) {
+    const prev = byTrain.get(i.TRAIN_ID);
+    if (!prev || secLate(i) > secLate(prev) || (isCancelled(i.STATUS) && !isCancelled(prev.STATUS))) byTrain.set(i.TRAIN_ID, i);
+  }
+  const trains = [...byTrain.values()].filter((t) => !isAmtrak(t));
+  const out: LineDelay[] = [];
+  for (const l of NJT_LINES) {
+    const mine = trains.filter((t) => matchesLine(t, l.query));
+    if (!mine.length) continue;
+    const running = mine.filter((t) => !isCancelled(t.STATUS));
+    const mins = running.map((t) => Math.round(secLate(t) / 60));
+    const worstT = running.reduce<ScheduleItem | undefined>((w, t) => (!w || secLate(t) > secLate(w) ? t : w), undefined);
+    out.push({
+      line: l.name,
+      short: l.short,
+      trains: mine.length,
+      late: mins.filter((m) => m >= LATE_MIN).length,
+      cancelled: mine.length - running.length,
+      averageMinutesLate: mins.length ? Math.round(mins.reduce((a, b) => a + b, 0) / mins.length) : 0,
+      worst:
+        worstT && secLate(worstT) >= LATE_MIN * 60
+          ? { train: worstT.TRAIN_ID, minutesLate: Math.round(secLate(worstT) / 60), destination: worstT.DESTINATION }
+          : null,
+    });
+  }
+  return out.sort((a, b) => b.cancelled - a.cancelled || b.late / b.trains - a.late / a.trains || b.averageMinutesLate - a.averageMinutesLate);
+}
+
+function delayLine(d: LineDelay): string {
+  if (!d.late && !d.cancelled) return `- ${d.line}: on time (${d.trains} train${d.trains === 1 ? "" : "s"} checked)`;
+  const parts = [`${d.late} of ${d.trains} late`];
+  if (d.cancelled) parts.push(`${d.cancelled} cancelled`);
+  if (d.worst) parts.push(`worst is train ${d.worst.train} to ${d.worst.destination}, ${d.worst.minutesLate} min late`);
+  return `- ${d.line}: ${parts.join(", ")}`;
+}
+
+const delayReport: ToolDef = {
+  name: "delay_report",
+  title: "NJ Transit delays by line",
+  description:
+    "How late each NJ Transit rail line is running right now, from the departure boards at New York Penn, " +
+    "Secaucus, Newark Penn, Trenton and Hoboken. Use for \"is NJ Transit running late?\" or \"how's the Coast Line today?\". " +
+    "Lines with cancellations or the most late trains come first.",
+  inputSchema: {
+    type: "object",
+    properties: { line: { type: "string", description: "Only this line, e.g. \"NEC\" or \"Raritan\"." } },
+    additionalProperties: false,
+  },
+  annotations: READ_ONLY,
+  async run(args, ctx) {
+    const now = ctx.now();
+    const lineQ = str(args, "line");
+    // A hub can be missing (sample data, or a board that fails); report from the rest.
+    const boards = await Promise.all(DELAY_HUBS.map((h) => ctx.source.departures(h).catch(() => undefined)));
+    const checked = boards.filter((b) => b !== undefined);
+    if (!checked.length) throw new NjtError("Couldn't read any hub station boards right now.");
+    let report = summarizeDelays(checked.flatMap((b) => b.ITEMS ?? []));
+    if (lineQ) report = report.filter((d) => matchesLine({ LINE: d.line, LINEABBREVIATION: d.short, LINECODE: "" }, lineQ));
+    const where = checked.map((b) => b.STATIONNAME).join(", ");
+    const lateLines = report.filter((d) => d.late || d.cancelled).length;
+    const head = !report.length
+      ? lineQ
+        ? `No ${lineQ} trains on the boards I checked right now.`
+        : "No trains on the boards I checked right now."
+      : lateLines
+        ? `${lateLines} of ${report.length} line${report.length === 1 ? "" : "s"} running late right now (${LATE_MIN}+ min).`
+        : `All ${report.length} line${report.length === 1 ? " is" : "s are"} running on time right now.`;
+    const body = [head, ...report.map(delayLine), `Boards checked: ${where}.`].join("\n");
+    return text(`${body}\n\n${footer(ctx.source, now)}`, {
+      lines: report,
+      boardsChecked: checked.map((b) => b.STATION_2CHAR),
+      lateThresholdMinutes: LATE_MIN,
+      sampleData: ctx.source.mode === "mock",
+    });
+  },
+};
+
 /** URI template for a station resource. */
 export const STATION_TEMPLATE = "njt://station/{code}";
 
@@ -1275,7 +1370,7 @@ export async function readStationResource(uri: string, ctx: ToolContext): Promis
   return { uri: `njt://station/${st.STATION_2CHAR}`, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
 }
 
-export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, listLines, findStation];
+export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, delayReport, listLines, findStation];
 
 /** Run a tool by name, turning expected problems into readable tool errors. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {

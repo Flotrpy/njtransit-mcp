@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.13 (Nov 30, 2026)
+- New tool `delay_report`: how late each NJ Transit line is running right now, from the boards at New York Penn, Secaucus, Newark Penn, Trenton and Hoboken. Counts each train once, skips Amtrak, and lists lines with cancellations or the most late trains first. Takes an optional line.
+
 ## 0.1.12 (Nov 29, 2026)
 - First MCP resource template, `njt://station/{code}`: a station's name, the lines leaving it now and its current alerts, as JSON a client can attach to a chat. Works with a 2-letter code or a station name.
 - The server now answers `resources/templates/list` and `resources/read`, and advertises resources when it starts up.
