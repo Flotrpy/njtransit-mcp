@@ -27,6 +27,8 @@ export interface ToolDef {
 }
 
 export interface ToolContext {
+  /** Server version, for server_status. */
+  version?: string;
   source: RailSource;
   now: () => number;
   /** Saved commute stations (COMMUTE_HOME / COMMUTE_AWAY), as typed. */
@@ -1342,6 +1344,55 @@ const delayReport: ToolDef = {
   },
 };
 
+function ago(now: number, at: number): string {
+  const min = Math.round((now - at) / 60000);
+  return min < 1 ? "just now" : min < 60 ? `${min} min ago` : `at ${formatDayClock(at)}`;
+}
+
+const serverStatus: ToolDef = {
+  name: "server_status",
+  title: "Connector status",
+  description:
+    "Check this NJ Transit connector itself: live or sample data, how many NJ Transit tokens it used today, how " +
+    "often answers come from its cache, and whether its last call to NJ Transit worked. Makes no call to NJ Transit.",
+  inputSchema: { type: "object", properties: {}, additionalProperties: false },
+  annotations: { ...READ_ONLY, openWorldHint: false },
+  async run(_args, ctx) {
+    const now = ctx.now();
+    const s = await ctx.source.status();
+    const lines = [
+      `NJ Transit connector${ctx.version ? ` v${ctx.version}` : ""}: ${s.mode === "live" ? "live NJ Transit data" : "sample data (no NJ Transit account connected)"}.`,
+    ];
+    if (s.tokens) {
+      lines.push(
+        `- Tokens: ${s.tokens.usedToday} of ${s.tokens.dailyLimit} used today${s.tokens.haveToken ? ", one saved and in use" : ", none saved yet"}.`,
+      );
+    }
+    const total = s.cache.hits + s.cache.misses;
+    lines.push(
+      total
+        ? `- Cache: ${Math.round((s.cache.hits / total) * 100)}% of ${total} answers came from cache since the server started${s.cache.durable ? " (saved across restarts)" : ""}.`
+        : `- Cache: no answers served since the server started${s.cache.durable ? " (saved across restarts)" : ""}.`,
+    );
+    if (s.mode === "live") {
+      lines.push(
+        !s.lastCall
+          ? "- NJ Transit: not called since the server started, so I can't tell yet whether it's reachable."
+          : s.lastCall.ok
+            ? `- NJ Transit: reachable, last call worked ${ago(now, s.lastCall.at)}.`
+            : `- NJ Transit: last call failed ${ago(now, s.lastCall.at)}: ${s.lastCall.error}`,
+      );
+    }
+    return text(`${lines.join("\n")}\n\nAs of ${formatDayClock(now)} ET.`, {
+      version: ctx.version ?? null,
+      mode: s.mode,
+      tokens: s.tokens ?? null,
+      cache: s.cache,
+      lastCall: s.lastCall ? { ...s.lastCall, at: formatDayClock(s.lastCall.at) } : null,
+    });
+  },
+};
+
 /** URI template for a station resource. */
 export const STATION_TEMPLATE = "njt://station/{code}";
 
@@ -1370,7 +1421,7 @@ export async function readStationResource(uri: string, ctx: ToolContext): Promis
   return { uri: `njt://station/${st.STATION_2CHAR}`, mimeType: "application/json", text: JSON.stringify(data, null, 2) };
 }
 
-export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, delayReport, listLines, findStation];
+export const TOOLS: ToolDef[] = [nextDepartures, planTrip, myCommute, leaveBy, lastTrain, trainStatus, trainsNear, serviceAlerts, elevatorStatus, delayReport, listLines, findStation, serverStatus];
 
 /** Run a tool by name, turning expected problems into readable tool errors. */
 export async function callTool(name: string, args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {

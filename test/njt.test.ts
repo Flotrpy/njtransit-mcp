@@ -176,3 +176,24 @@ test("trains_near reads getVehicleData and skips trains with no position", async
   await callTool("trains_near", { latitude: 40.5684, longitude: -74.3292 }, ctx);
   assert.equal(seen.filter((x) => x.url.endsWith("getVehicleData")).length, 1);
 });
+
+test("server_status shows tokens, cache and the last call without calling NJ Transit", async () => {
+  const { seen, fetchFn } = fakeNjt({
+    getToken: () => ({ Authenticated: "True", UserToken: "tok-1" }),
+    getStationList: () => stations,
+  });
+  const src = new NjtLiveSource({ njtUsername: "u", njtPassword: "p", kv: new MemoryKV() }, { fetch: fetchFn, now: () => NOW });
+  await src.stations();
+  await src.stations();
+  const calls = seen.length;
+  const r = await callTool("server_status", {}, { source: src, now: () => NOW, version: "9.9.9" });
+  assert.equal(seen.length, calls);
+  const s = r.structuredContent as { tokens: { usedToday: number }; cache: { hits: number; misses: number }; lastCall: { ok: boolean; method: string } };
+  assert.equal(s.tokens.usedToday, 1);
+  assert.equal(s.cache.hits, 1);
+  assert.equal(s.lastCall.ok, true);
+  assert.equal(s.lastCall.method, "getStationList");
+  assert.match(r.content[0].text, /v9\.9\.9: live NJ Transit data/);
+  assert.match(r.content[0].text, /1 of 4 used today/);
+  assert.match(r.content[0].text, /reachable, last call worked just now/);
+});

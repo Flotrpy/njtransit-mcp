@@ -13,8 +13,7 @@ import type {
   StationMessage,
   Stop,
   TrainStopList,
-  VehicleData,
-} from "./types.ts";
+  VehicleData, SourceStatus } from "./types.ts";
 
 /** Rough station locations for the sample trains (latitude, longitude). */
 const COORDS: Record<string, [number, number]> = {
@@ -301,6 +300,10 @@ export class MockSource implements RailSource {
       STOPS: this.toStops(trip),
       CAPACITY: [{ CUR_PERCENTAGE: String(trip.crowding), VEHICLE_TYPE: "Multilevel", SECTIONS: mockSections(trip) }],
     };
+  }
+
+  async status(): Promise<SourceStatus> {
+    return { mode: this.mode, cache: { hits: 0, misses: 0, durable: false } };
   }
 
   async vehicles(): Promise<VehicleData[]> {

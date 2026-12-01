@@ -141,6 +141,8 @@ export interface RailSource {
   alerts(station?: string): Promise<StationMessage[]>;
   /** Where every active train is right now (getVehicleData). */
   vehicles(): Promise<VehicleData[]>;
+  /** Health numbers for server_status. Never makes a call to NJ Transit. */
+  status(): Promise<SourceStatus>;
 }
 
 /** A tiny key-value store, so a Cloudflare KV namespace or a Map can back the cache. */
@@ -162,4 +164,13 @@ export interface Config {
   commuteHome?: string;
   commuteAway?: string;
   kv?: KVLike;
+}
+
+export interface SourceStatus {
+  mode: "live" | "mock";
+  cache: { hits: number; misses: number; durable: boolean };
+  /** Tokens this server asked NJ Transit for today (Eastern), and where it stops. */
+  tokens?: { usedToday: number; dailyLimit: number; haveToken: boolean };
+  /** The most recent call to NJ Transit since this server instance started. */
+  lastCall?: { method: string; at: number; ok: boolean; error?: string };
 }

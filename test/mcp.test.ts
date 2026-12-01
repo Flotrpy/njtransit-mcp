@@ -42,7 +42,7 @@ test("notifications get 202 with no body", async () => {
 test("tools/list returns all tools with schemas", async () => {
   const r = await rpc(app, { jsonrpc: "2.0", id: 3, method: "tools/list" });
   const names = r.body.result.tools.map((t: { name: string }) => t.name).sort();
-  assert.deepEqual(names, ["delay_report", "elevator_status", "find_station", "last_train", "leave_by", "list_lines", "my_commute", "next_departures", "plan_trip", "service_alerts", "train_status", "trains_near"]);
+  assert.deepEqual(names, ["delay_report", "elevator_status", "find_station", "last_train", "leave_by", "list_lines", "my_commute", "next_departures", "plan_trip", "server_status", "service_alerts", "train_status", "trains_near"]);
   for (const t of r.body.result.tools) {
     assert.equal(t.inputSchema.type, "object");
     assert.ok(t.description.length > 40);
@@ -357,4 +357,11 @@ test("delay_report sums up every line from the hub boards", async () => {
   assert.match(r.body.result.content[0].text, /Boards checked:/);
   const nec = await call("delay_report", { line: "NEC" });
   assert.deepEqual(nec.body.result.structuredContent.lines.map((l: { short: string }) => l.short), ["NEC"]);
+});
+
+test("server_status reports sample mode without calling NJ Transit", async () => {
+  const r = await call("server_status", {});
+  assert.match(r.body.result.content[0].text, /sample data/);
+  assert.equal(r.body.result.structuredContent.mode, "mock");
+  assert.equal(r.body.result.structuredContent.tokens, null);
 });

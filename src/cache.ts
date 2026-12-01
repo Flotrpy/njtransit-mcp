@@ -10,6 +10,9 @@ import type { KVLike } from "./types.ts";
  */
 export class Cache {
   private mem = new Map<string, { value: string; expires: number }>();
+  /** Answers served from cache vs loaded fresh, since this server instance started. */
+  hits = 0;
+  misses = 0;
   private kv?: KVLike;
   private now: () => number;
 
@@ -69,7 +72,11 @@ export class Cache {
   private inflight = new Map<string, Promise<unknown>>();
   async getOrLoad<T>(key: string, ttlSeconds: number, load: () => Promise<T>, durable = false): Promise<T> {
     const cached = await this.get<T>(key);
-    if (cached !== undefined) return cached;
+    if (cached !== undefined) {
+      this.hits++;
+      return cached;
+    }
+    this.misses++;
     const running = this.inflight.get(key);
     if (running) return running as Promise<T>;
     const p = (async () => {

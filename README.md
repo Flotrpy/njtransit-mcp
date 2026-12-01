@@ -30,6 +30,7 @@ data**, so you can try everything before signing up.
 | `trains_near` | Trains moving near a spot (latitude and longitude) right now, closest first, with direction and next stop. |
 | `service_alerts` | Current alerts, system-wide or for a station or line. |
 | `delay_report` | How late each line is running right now, worst first. |
+| `server_status` | Live or sample data, tokens used today, cache hit rate, and whether NJ Transit is answering. |
 | `list_lines` | Every rail line with nicknames and route, a line's stations, or the lines at a station. |
 | `elevator_status` | Elevator, escalator and accessibility alerts for a station or system-wide. |
 
@@ -55,7 +56,7 @@ Needs Node.js 22.18 or newer (runs the TypeScript directly, no build step).
 
 ```bash
 cd njtransit-mcp
-npm test                                   # 55 tests
+npm test                                   # 57 tests
 npm run try -- next_departures '{"station":"secaucus"}'
 npm run try -- plan_trip '{"from":"metropark","to":"penn station"}'
 npm start                                  # MCP server at http://127.0.0.1:8787/mcp

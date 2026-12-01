@@ -1,6 +1,7 @@
 import { Cache } from "./cache.ts";
 import { etDateKey } from "./time.ts";
 import type {
+  SourceStatus,
   Config,
   RailSource,
   Station,
@@ -44,6 +45,7 @@ export class NjtLiveSource implements RailSource {
   private cfg: Config;
   private fetchFn: FetchLike;
   private now: () => number;
+  private last?: SourceStatus["lastCall"];
 
   constructor(cfg: Config, opts: { fetch?: FetchLike; now?: () => number; cache?: Cache } = {}) {
     this.cfg = cfg;
@@ -89,6 +91,17 @@ export class NjtLiveSource implements RailSource {
       const r = await this.call<VehicleData[] | null>("getVehicleData", {});
       return Array.isArray(r) ? r : [];
     });
+  }
+
+  async status(): Promise<SourceStatus> {
+    const used = (await this.cache.get<number>(`njt:tokencount:${etDateKey(this.now())}`)) ?? 0;
+    const haveToken = Boolean(this.cfg.njtToken) || (await this.cache.get<string>("njt:token")) !== undefined;
+    return {
+      mode: this.mode,
+      cache: { hits: this.cache.hits, misses: this.cache.misses, durable: Boolean(this.cfg.kv) },
+      tokens: { usedToday: used, dailyLimit: MAX_TOKENS_PER_DAY, haveToken },
+      lastCall: this.last,
+    };
   }
 
   // ---- token handling ----
@@ -148,6 +161,17 @@ export class NjtLiveSource implements RailSource {
 
   /** Call a RailData method with the token, refreshing the token once if NJ Transit says it's invalid. */
   async call<T>(method: string, fields: Record<string, string>, retried = false): Promise<T> {
+    try {
+      const out = await this.callOnce<T>(method, fields, retried);
+      this.last = { method, at: this.now(), ok: true };
+      return out;
+    } catch (e) {
+      this.last = { method, at: this.now(), ok: false, error: (e as Error).message };
+      throw e;
+    }
+  }
+
+  private async callOnce<T>(method: string, fields: Record<string, string>, retried: boolean): Promise<T> {
     const token = await this.token();
     let res: Response;
     try {

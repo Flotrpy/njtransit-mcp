@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.14 (Dec 1, 2026)
+- New tool `server_status`: checks the connector itself. Shows live or sample data, NJ Transit tokens used today out of 4, how often answers came from cache, and whether the last call to NJ Transit worked. It never calls NJ Transit, so it can't use up the daily limit.
+
 ## 0.1.13 (Nov 30, 2026)
 - New tool `delay_report`: how late each NJ Transit line is running right now, from the boards at New York Penn, Secaucus, Newark Penn, Trenton and Hoboken. Counts each train once, skips Amtrak, and lists lines with cancellations or the most late trains first. Takes an optional line.
 
