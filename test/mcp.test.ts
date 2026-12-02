@@ -258,12 +258,12 @@ test("next_departures can show only trains toward or away from New York", async 
   const toNy = await call("next_departures", { station: "secaucus", direction: "to_new_york" });
   const inbound = toNy.body.result.structuredContent.departures;
   assert.ok(inbound.length > 0);
-  for (const d of inbound) assert.match(d.destination, /New York/);
+  for (const d of inbound) assert.match(d.destination, /New York|Hoboken/);
   assert.match(toNy.body.result.content[0].text, /toward New York/);
   const away = await call("next_departures", { station: "secaucus", direction: "away from New York" });
   const outbound = away.body.result.structuredContent.departures;
   assert.ok(outbound.length > 0);
-  for (const d of outbound) assert.doesNotMatch(d.destination, /New York/);
+  for (const d of outbound) assert.doesNotMatch(d.destination, /New York|Hoboken/);
   const bad = await call("next_departures", { station: "secaucus", direction: "sideways" });
   assert.equal(bad.body.result.isError, true);
 });
@@ -364,4 +364,18 @@ test("server_status reports sample mode without calling NJ Transit", async () =>
   assert.match(r.body.result.content[0].text, /sample data/);
   assert.equal(r.body.result.structuredContent.mode, "mock");
   assert.equal(r.body.result.structuredContent.tokens, null);
+});
+
+test("Hoboken-side sample lines show up on boards, line lists and delay reports", async () => {
+  const hb = await call("next_departures", { station: "Hoboken" });
+  assert.match(hb.body.result.content[0].text, /Main Line|Bergen|Montclair/);
+  const main = await call("list_lines", { line: "main line" });
+  const names = main.body.result.structuredContent.stations.map((s: { name: string }) => s.name);
+  assert.ok(names.includes("Suffern"));
+  const rv = await call("plan_trip", { from: "Newark Penn", to: "Westfield" });
+  assert.match(rv.body.result.content[0].text, /Raritan/);
+  const dr = await call("delay_report", {});
+  assert.ok(dr.body.result.structuredContent.boardsChecked.includes("HB"));
+  const shorts = dr.body.result.structuredContent.lines.map((l: { short: string }) => l.short);
+  for (const s of ["MAIN", "BERG", "MOBO"]) assert.ok(shorts.includes(s), s);
 });

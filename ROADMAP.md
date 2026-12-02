@@ -19,6 +19,6 @@ Add new ideas at the bottom.
 - [x] Resource template `njt://station/{code}` (Nov 29): station name, lines leaving now, and current alerts as an MCP resource.
 - [x] `delay_report` (Nov 30): how late each line is running right now, from the boards at NY, SE, NP, TR and HB.
 - [x] `server_status` (Dec 1): data mode, cache hit rate, tokens used today, and whether the last NJ Transit call worked.
-- [ ] Hoboken-side sample data: add Main/Bergen, Montclair-Boonton and Raritan Valley lines to `mock.ts`.
+- [x] Hoboken-side sample data (Dec 2): Main, Bergen County, Montclair-Boonton and Raritan Valley lines in `mock.ts`.
 - [ ] Holiday and weekend note: flag when NJ Transit runs a weekend/holiday schedule on that day.
 - [ ] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (NJ Transit tickets aren't valid on most Amtrak trains), with an `include_amtrak` option.

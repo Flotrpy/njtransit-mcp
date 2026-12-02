@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.15 (Dec 2, 2026)
+- Sample data now has the Main, Bergen County and Montclair-Boonton lines from Hoboken, and the Raritan Valley Line from Newark Penn, so `list_lines`, `delay_report` and the rest work for those lines without an NJ Transit account.
+
 ## 0.1.14 (Dec 1, 2026)
 - New tool `server_status`: checks the connector itself. Shows live or sample data, NJ Transit tokens used today out of 4, how often answers came from cache, and whether the last call to NJ Transit worked. It never calls NJ Transit, so it can't use up the daily limit.
 

@@ -22,6 +22,12 @@ const COORDS: Record<string, [number, number]> = {
   NB: [40.4966, -74.4459], PJ: [40.3166, -74.6236], HL: [40.2547, -74.7041], TR: [40.2177, -74.755],
   PE: [40.5097, -74.2737], AM: [40.42, -74.2232], RB: [40.3486, -74.0745], LB: [40.2973, -73.9883],
   ND: [40.7475, -74.1717], ST: [40.7166, -74.3577], MR: [40.7978, -74.4741], DO: [40.8836, -74.5558],
+  // Hoboken side and Raritan Valley (approximate, for sample data only).
+  HB: [40.735, -74.0275], RU: [40.8282, -74.1006], PS: [40.8495, -74.1337], PA: [40.9146, -74.1677],
+  BF: [40.922, -74.1157], RW: [40.9806, -74.1203], MZ: [41.0947, -74.1462], SF: [41.1137, -74.1538],
+  BM: [40.7925, -74.2002], BS: [40.8083, -74.2085], UM: [40.8417, -74.2096], UV: [40.8697, -74.1974],
+  UN: [40.6835, -74.2386], CN: [40.6559, -74.3036], WF: [40.6496, -74.3476], PF: [40.6182, -74.4205],
+  BW: [40.5608, -74.5303], SM: [40.5661, -74.6111], RA: [40.5707, -74.6338], HG: [40.6668, -74.8957],
 };
 
 interface MockLine {
@@ -95,6 +101,77 @@ const LINES: MockLine[] = [
       ["DO", "Dover", 70],
     ],
   },
+  // Hoboken-side lines: "outbound" here means leaving Hoboken.
+  {
+    name: "Main Line",
+    abbr: "MAIN",
+    code: "MA",
+    color: "#FFCF01",
+    baseId: 1100,
+    headwayMin: 60,
+    stops: [
+      ["HB", "Hoboken", 0],
+      ["SE", "Secaucus Upper Lvl", 8],
+      ["PS", "Passaic", 22],
+      ["PA", "Paterson", 30],
+      ["RW", "Ridgewood", 42],
+      ["MZ", "Mahwah", 55],
+      ["SF", "Suffern", 60],
+    ],
+  },
+  {
+    name: "Bergen Co. Line",
+    abbr: "BERG",
+    code: "BC",
+    color: "#FFCF01",
+    baseId: 1200,
+    headwayMin: 60,
+    stops: [
+      ["HB", "Hoboken", 0],
+      ["SE", "Secaucus Upper Lvl", 8],
+      ["RU", "Rutherford", 15],
+      ["BF", "Broadway Fair Lawn", 28],
+      ["RW", "Ridgewood", 38],
+      ["MZ", "Mahwah", 51],
+      ["SF", "Suffern", 56],
+    ],
+  },
+  {
+    name: "Montclair-Boonton",
+    abbr: "MOBO",
+    code: "MC",
+    color: "#E66B5B",
+    baseId: 6200,
+    headwayMin: 60,
+    stops: [
+      ["HB", "Hoboken", 0],
+      ["ND", "Newark Broad Street", 15],
+      ["BM", "Bloomfield", 22],
+      ["BS", "Bay Street", 28],
+      ["UM", "Upper Montclair", 34],
+      ["UV", "Montclair State U", 42],
+    ],
+  },
+  {
+    // Starts at Newark Penn, where riders change for New York.
+    name: "Raritan Valley",
+    abbr: "RARV",
+    code: "RV",
+    color: "#FAA634",
+    baseId: 5400,
+    headwayMin: 60,
+    stops: [
+      ["NP", "Newark Penn Station", 0],
+      ["UN", "Union", 10],
+      ["CN", "Cranford", 17],
+      ["WF", "Westfield", 22],
+      ["PF", "Plainfield", 29],
+      ["BW", "Bound Brook", 40],
+      ["SM", "Somerville", 46],
+      ["RA", "Raritan", 50],
+      ["HG", "High Bridge", 75],
+    ],
+  },
   {
     // Amtrak shares tracks and boards with NJ Transit on the Northeast Corridor.
     name: "AMTRAK",
@@ -115,7 +192,7 @@ const LINES: MockLine[] = [
 interface Trip {
   id: string;
   line: MockLine;
-  outbound: boolean; // true = leaving New York
+  outbound: boolean; // true = leaving the line's first stop (New York, Hoboken or Newark Penn)
   stops: { code: string; name: string; at: number }[]; // scheduled epoch ms
   delayMin: number;
   cancelled: boolean;
