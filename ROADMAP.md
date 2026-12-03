@@ -20,5 +20,5 @@ Add new ideas at the bottom.
 - [x] `delay_report` (Nov 30): how late each line is running right now, from the boards at NY, SE, NP, TR and HB.
 - [x] `server_status` (Dec 1): data mode, cache hit rate, tokens used today, and whether the last NJ Transit call worked.
 - [x] Hoboken-side sample data (Dec 2): Main, Bergen County, Montclair-Boonton and Raritan Valley lines in `mock.ts`.
-- [ ] Holiday and weekend note: flag when NJ Transit runs a weekend/holiday schedule on that day.
+- [x] Holiday and weekend note (Dec 3): answers on weekends and major holidays say NJ Transit runs fewer trains that day.
 - [ ] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (NJ Transit tickets aren't valid on most Amtrak trains), with an `include_amtrak` option.

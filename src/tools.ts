@@ -3,7 +3,7 @@
 import { matchesLine, matchesText, normalize, resolveStation, searchStations, StationNotFound } from "./match.ts";
 import { NJT_LINES, type LineInfo } from "./lines.ts";
 import { NjtError } from "./njt.ts";
-import { etParts, etWallToEpoch, formatClock, formatDayClock, formatDuration, parseNjtTime, relativeMinutes } from "./time.ts";
+import { etParts, etWallToEpoch, scheduleNote, formatClock, formatDayClock, formatDuration, parseNjtTime, relativeMinutes } from "./time.ts";
 import type { Capacity, RailSource, ScheduleItem, Station, StationMessage, Stop, TrainStopList } from "./types.ts";
 
 export interface ToolResult {
@@ -63,7 +63,8 @@ function int(args: Record<string, unknown>, key: string, def: number, min: numbe
 }
 
 function footer(source: RailSource, now: number): string {
-  const base = `As of ${formatDayClock(now)} ET.`;
+  const note = scheduleNote(now);
+  const base = `${note ? `${note}\n` : ""}As of ${formatDayClock(now)} ET.`;
   return source.mode === "mock"
     ? `${base} SAMPLE DATA: no NJ Transit account is connected yet, so these trains are made up for testing.`
     : `${base} Data from NJ Transit; it may not be real time.`;

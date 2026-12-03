@@ -179,3 +179,45 @@ export function etDateKey(epochMs: number): string {
   const p = etParts(epochMs);
   return `${p.year}-${pad(p.month)}-${pad(p.day)}`;
 }
+
+/** Day of week (0 = Sunday) for a calendar date. */
+function weekday(year: number, month: number, day: number): number {
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+}
+
+/** Day of the month of the nth given weekday (n = -1 for the last one). */
+function nthWeekday(year: number, month: number, wd: number, n: number): number {
+  if (n > 0) {
+    const first = weekday(year, month, 1);
+    return 1 + ((wd - first + 7) % 7) + (n - 1) * 7;
+  }
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const lastWd = weekday(year, month, lastDay);
+  return lastDay - ((lastWd - wd + 7) % 7);
+}
+
+/** Major holidays when NJ Transit usually runs a weekend or holiday schedule. */
+export function njtHoliday(year: number, month: number, day: number): string | undefined {
+  const list: [number, number, string][] = [
+    [1, 1, "New Year's Day"],
+    [5, nthWeekday(year, 5, 1, -1), "Memorial Day"],
+    [7, 4, "Independence Day"],
+    [9, nthWeekday(year, 9, 1, 1), "Labor Day"],
+    [11, nthWeekday(year, 11, 4, 4), "Thanksgiving"],
+    [12, 25, "Christmas Day"],
+  ];
+  return list.find(([m, d]) => m === month && d === day)?.[2];
+}
+
+/**
+ * A one-line heads-up when trains run on a weekend or holiday schedule on that Eastern day,
+ * or undefined on a normal weekday.
+ */
+export function scheduleNote(epochMs: number): string | undefined {
+  const p = etParts(epochMs);
+  const holiday = njtHoliday(p.year, p.month, p.day);
+  if (holiday) return `Today is ${holiday}, so NJ Transit usually runs a holiday schedule with fewer trains. Check njtransit.com for today's changes.`;
+  const wd = weekday(p.year, p.month, p.day);
+  if (wd === 0 || wd === 6) return `Today is ${wd === 6 ? "Saturday" : "Sunday"}, so NJ Transit runs its weekend schedule with fewer trains.`;
+  return undefined;
+}

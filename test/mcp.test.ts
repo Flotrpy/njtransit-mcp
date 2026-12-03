@@ -379,3 +379,12 @@ test("Hoboken-side sample lines show up on boards, line lists and delay reports"
   const shorts = dr.body.result.structuredContent.lines.map((l: { short: string }) => l.short);
   for (const s of ["MAIN", "BERG", "MOBO"]) assert.ok(shorts.includes(s), s);
 });
+
+test("answers on a weekend carry the weekend schedule note", async () => {
+  const sat = () => Date.parse("2026-12-05T15:00:00Z");
+  const weekend = createApp(new MockSource({ now: sat }), {}, sat);
+  const r = await rpc(weekend, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "next_departures", arguments: { station: "NY" } } });
+  assert.match(r.body.result.content[0].text, /weekend schedule/);
+  const wk = await call("next_departures", { station: "NY" });
+  assert.doesNotMatch(wk.body.result.content[0].text, /weekend schedule/);
+});

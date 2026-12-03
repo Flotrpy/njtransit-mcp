@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.16 (Dec 3, 2026)
+- Answers now add a one-line heads-up on Saturdays, Sundays and major holidays (New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, Christmas) that NJ Transit runs a weekend or holiday schedule with fewer trains. Uses the Eastern date.
+
 ## 0.1.15 (Dec 2, 2026)
 - Sample data now has the Main, Bergen County and Montclair-Boonton lines from Hoboken, and the Raritan Valley Line from Newark Penn, so `list_lines`, `delay_report` and the rest work for those lines without an NJ Transit account.
 
