@@ -189,6 +189,21 @@ export function isAmtrak(item: Pick<ScheduleItem, "LINE" | "LINEABBREVIATION" | 
   return /amtrak|\bamtk\b/i.test(hay) || (item.LINECODE ?? "").toUpperCase() === "AM" || /^A\d+$/i.test(item.TRAIN_ID ?? "");
 }
 
+/** Shared schema for the include_amtrak option. */
+const INCLUDE_AMTRAK = {
+  type: "boolean",
+  description: "Also show Amtrak trains (off by default: NJ Transit tickets aren't valid on most Amtrak trains).",
+};
+
+function flag(args: Record<string, unknown>, key: string): boolean {
+  return args[key] === true || /^(true|yes|1)$/i.test(String(args[key] ?? ""));
+}
+
+/** Drop Amtrak trains unless asked to keep them. */
+function njtTrains(items: ScheduleItem[], includeAmtrak: boolean): ScheduleItem[] {
+  return includeAmtrak ? items : items.filter((i) => !isAmtrak(i));
+}
+
 const NY_SIDE = ["NY", "HB"]; // New York Penn and Hoboken: the end NJ Transit calls eastbound
 
 /**
@@ -389,6 +404,7 @@ async function transferTrips(
   fromCode: string,
   toCode: string,
   maxTrips: number,
+  includeAmtrak = false,
 ): Promise<TransferTrip[]> {
   const found: TransferTrip[] = [];
   for (const h of TRANSFER_HUBS) {
@@ -399,7 +415,7 @@ async function transferTrips(
     if (!firsts.length) continue;
     let hubItems: ScheduleItem[];
     try {
-      hubItems = (await ctx.source.boardWithStops(h.code)).ITEMS ?? [];
+      hubItems = njtTrains((await ctx.source.boardWithStops(h.code)).ITEMS ?? [], includeAmtrak);
     } catch {
       continue;
     }
@@ -464,6 +480,7 @@ const planTrip: ToolDef = {
       from: { type: "string", description: "Starting station name or code." },
       to: { type: "string", description: "Destination station name or code." },
       limit: { type: "integer", minimum: 1, maximum: 10, description: "How many trains to show (default 5)." },
+      include_amtrak: INCLUDE_AMTRAK,
     },
     required: ["from", "to"],
     additionalProperties: false,
@@ -475,7 +492,7 @@ const planTrip: ToolDef = {
     const to = resolveStation(stations, str(args, "to", true));
     const limit = int(args, "limit", 5, 1, 10);
     if (from.STATION_2CHAR === to.STATION_2CHAR) throw new InputError("The start and end stations are the same.");
-    const plan = await planBetween(ctx, stations, from, to, limit);
+    const plan = await planBetween(ctx, stations, from, to, limit, flag(args, "include_amtrak"));
     return text(`${plan.header}\n${plan.body}\n\n${footer(ctx.source, ctx.now())}`, {
       ...plan.data,
       sampleData: ctx.source.mode === "mock",
@@ -490,10 +507,17 @@ interface Plan {
 }
 
 /** Direct trains from one station to another, or trips with one change when none run. */
-async function planBetween(ctx: ToolContext, stations: Station[], from: Station, to: Station, limit: number): Promise<Plan> {
+async function planBetween(
+  ctx: ToolContext,
+  stations: Station[],
+  from: Station,
+  to: Station,
+  limit: number,
+  includeAmtrak = false,
+): Promise<Plan> {
   const board = await ctx.source.boardWithStops(from.STATION_2CHAR);
   const now = ctx.now();
-  const items = board.ITEMS ?? [];
+  const items = njtTrains(board.ITEMS ?? [], includeAmtrak);
   const ends = {
     from: { code: from.STATION_2CHAR, name: from.STATIONNAME },
     to: { code: to.STATION_2CHAR, name: to.STATIONNAME },
@@ -505,7 +529,7 @@ async function planBetween(ctx: ToolContext, stations: Station[], from: Station,
     return { header, body: trips.map((t, i) => tripLine(t, now, `${i + 1}. `)).join("\n"), data: { ...ends, trips: trips.map(tripData) } };
   }
   const none = `No direct trains found in the next ${items.length} departures from ${from.STATIONNAME}.`;
-  const transfers = await transferTrips(ctx, items, stations, from.STATION_2CHAR, to.STATION_2CHAR, Math.min(limit, 3));
+  const transfers = await transferTrips(ctx, items, stations, from.STATION_2CHAR, to.STATION_2CHAR, Math.min(limit, 3), includeAmtrak);
   if (!transfers.length) {
     return {
       header,
@@ -546,6 +570,7 @@ const myCommute: ToolDef = {
       home: { type: "string", description: "Home station name or code. Defaults to the saved home station." },
       away: { type: "string", description: "Destination station (school, work). Defaults to the saved one." },
       limit: { type: "integer", minimum: 1, maximum: 5, description: "Trains to show each way (default 3)." },
+      include_amtrak: INCLUDE_AMTRAK,
     },
     additionalProperties: false,
   },
@@ -569,8 +594,8 @@ const myCommute: ToolDef = {
     const now = ctx.now();
     const homeFirst = etParts(now).hour >= 12;
     const [outbound, inbound] = await Promise.all([
-      planBetween(ctx, stations, home, away, limit),
-      planBetween(ctx, stations, away, home, limit),
+      planBetween(ctx, stations, home, away, limit, flag(args, "include_amtrak")),
+      planBetween(ctx, stations, away, home, limit, flag(args, "include_amtrak")),
     ]);
     const sections = [
       { title: `To ${away.STATIONNAME} (from ${home.STATIONNAME}):`, plan: outbound },
@@ -618,6 +643,7 @@ const lastTrain: ToolDef = {
     properties: {
       from: { type: "string", description: "Starting station name or code." },
       to: { type: "string", description: "Destination station name or code." },
+      include_amtrak: INCLUDE_AMTRAK,
     },
     required: ["from", "to"],
     additionalProperties: false,
@@ -632,7 +658,7 @@ const lastTrain: ToolDef = {
     const now = ctx.now();
     const { cutoff, lateEvening } = tonightWindow(now);
     const board = await ctx.source.boardWithStops(from.STATION_2CHAR);
-    const timed = (board.ITEMS ?? [])
+    const timed = njtTrains(board.ITEMS ?? [], flag(args, "include_amtrak"))
       .map((item) => ({ item, at: parseNjtTime(item.SCHED_DEP_DATE) }))
       .filter((x): x is { item: ScheduleItem; at: number } => x.at !== undefined);
     // Latest expected departure on the board (scheduled time plus any delay).
@@ -899,6 +925,7 @@ const leaveBy: ToolDef = {
       train_id: { type: "string", description: 'A specific train number, e.g. "3855".' },
       to: { type: "string", description: "Where you're going, to pick the next direct train there." },
       buffer_minutes: { type: "integer", minimum: 0, maximum: 30, description: "Spare minutes to arrive early (default 3)." },
+      include_amtrak: { ...INCLUDE_AMTRAK, description: `${INCLUDE_AMTRAK.description} Only used with to.` },
     },
     required: ["station", "minutes_to_station"],
     additionalProperties: false,
@@ -953,7 +980,7 @@ const leaveBy: ToolDef = {
     const to = resolveStation(stations, toArg);
     if (to.STATION_2CHAR === st.STATION_2CHAR) throw new InputError("The station and destination are the same.");
     const board = await ctx.source.boardWithStops(st.STATION_2CHAR);
-    const trips = (await directTrips(ctx, board.ITEMS ?? [], st.STATION_2CHAR, to.STATION_2CHAR, 10)).filter(
+    const trips = (await directTrips(ctx, njtTrains(board.ITEMS ?? [], flag(args, "include_amtrak")), st.STATION_2CHAR, to.STATION_2CHAR, 10)).filter(
       (t) => !t.dep.cancelled && t.depart !== undefined,
     );
     // Trains you can still make, even if it eats into the spare minutes, soonest first.

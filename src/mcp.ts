@@ -9,7 +9,7 @@ import { callTool, readStationResource, STATION_TEMPLATE, TOOLS, type ToolContex
 import type { Config, RailSource } from "./types.ts";
 
 export const SERVER_NAME = "njtransit-trains";
-export const SERVER_VERSION = "0.1.16";
+export const SERVER_VERSION = "0.1.17";
 const SUPPORTED_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const LATEST = SUPPORTED_VERSIONS[0];
 

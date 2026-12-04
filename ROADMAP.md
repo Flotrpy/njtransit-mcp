@@ -21,4 +21,4 @@ Add new ideas at the bottom.
 - [x] `server_status` (Dec 1): data mode, cache hit rate, tokens used today, and whether the last NJ Transit call worked.
 - [x] Hoboken-side sample data (Dec 2): Main, Bergen County, Montclair-Boonton and Raritan Valley lines in `mock.ts`.
 - [x] Holiday and weekend note (Dec 3): answers on weekends and major holidays say NJ Transit runs fewer trains that day.
-- [ ] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (NJ Transit tickets aren't valid on most Amtrak trains), with an `include_amtrak` option.
+- [x] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (Dec 4), with an `include_amtrak` option.

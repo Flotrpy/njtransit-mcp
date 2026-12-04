@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.17 (Dec 4, 2026)
+- `plan_trip`, `my_commute`, `last_train` and `leave_by` now leave out Amtrak trains by default, since NJ Transit tickets aren't valid on most of them. Set `include_amtrak` to see them again. Trips with a change skip Amtrak too.
+
 ## 0.1.16 (Dec 3, 2026)
 - Answers now add a one-line heads-up on Saturdays, Sundays and major holidays (New Year's Day, Memorial Day, Independence Day, Labor Day, Thanksgiving, Christmas) that NJ Transit runs a weekend or holiday schedule with fewer trains. Uses the Eastern date.
 

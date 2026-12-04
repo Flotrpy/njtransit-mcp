@@ -388,3 +388,17 @@ test("answers on a weekend carry the weekend schedule note", async () => {
   const wk = await call("next_departures", { station: "NY" });
   assert.doesNotMatch(wk.body.result.content[0].text, /weekend schedule/);
 });
+
+test("trip planners skip Amtrak unless include_amtrak is set", async () => {
+  const ids = (r: { body: { result: { structuredContent: { trips: { trainId: string }[] } } } }) =>
+    r.body.result.structuredContent.trips.map((t) => t.trainId);
+  const plain = await call("plan_trip", { from: "NY", to: "TR", limit: 10 });
+  assert.ok(ids(plain).length > 0);
+  assert.ok(!ids(plain).some((id: string) => /^A/.test(id)));
+  const withAmtrak = await call("plan_trip", { from: "NY", to: "TR", limit: 10, include_amtrak: true });
+  assert.ok(ids(withAmtrak).some((id: string) => /^A/.test(id)));
+  const last = await call("last_train", { from: "NY", to: "TR" });
+  assert.doesNotMatch(last.body.result.content[0].text, /AMTRAK|train A\d/);
+  const leave = await call("leave_by", { station: "NY", minutes_to_station: 0, to: "TR" });
+  assert.doesNotMatch(leave.body.result.content[0].text, /\bA\d{4}\b/);
+});
