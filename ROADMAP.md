@@ -22,7 +22,7 @@ Add new ideas at the bottom.
 - [x] Hoboken-side sample data (Dec 2): Main, Bergen County, Montclair-Boonton and Raritan Valley lines in `mock.ts`.
 - [x] Holiday and weekend note (Dec 3): answers on weekends and major holidays say NJ Transit runs fewer trains that day.
 - [x] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (Dec 4), with an `include_amtrak` option.
-- [ ] MCP prompt `last_train_home`: a ready-made prompt that calls last_train from where you are to COMMUTE_HOME, plus alerts.
+- [x] MCP prompt `last_train_home` (Dec 5): last train tonight from where you are to your home station, with a backup and alerts.
 - [ ] `train_status` shows the next stop and how many minutes until it gets there.
 - [ ] `plan_trip` option `arrive_by`: pick trains that get you there by a given time (Eastern), latest departure first.
 - [ ] `trains_near` option `station`: use a station's location instead of latitude/longitude.

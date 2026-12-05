@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.18 (Dec 5, 2026)
+- New MCP prompt `last_train_home`: pick it in your client and give the station you're at. It finds the last train home tonight, a backup, a trip with one change if no direct train is left, and any alerts at your station. Uses COMMUTE_HOME when you don't name a home station.
+
 ## 0.1.17 (Dec 4, 2026)
 - `plan_trip`, `my_commute`, `last_train` and `leave_by` now leave out Amtrak trains by default, since NJ Transit tickets aren't valid on most of them. Set `include_amtrak` to see them again. Trips with a change skip Amtrak too.
 

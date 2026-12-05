@@ -36,4 +36,27 @@ const commuteBriefing: PromptDef = {
   },
 };
 
-export const PROMPTS: PromptDef[] = [commuteBriefing];
+const lastTrainHome: PromptDef = {
+  name: "last_train_home",
+  title: "Last train home",
+  description: "The last train tonight from where you are to your home station, with backups and any alerts that could affect it.",
+  arguments: [
+    { name: "from", description: "The station you're at now.", required: true },
+    { name: "home", description: "Home station (optional if COMMUTE_HOME is set on the server)." },
+  ],
+  build(args) {
+    const from = args.from?.trim() || "the station I'm at";
+    const home = args.home?.trim();
+    const homeText = home ? `"${home}"` : "my home station (COMMUTE_HOME on the server)";
+    return [
+      "Tell me how to get home on NJ Transit tonight.",
+      `1. Call last_train from "${from}" to ${homeText}.`,
+      "2. If no direct train is left, call plan_trip between the same stations to look for a trip with one change.",
+      `3. Call service_alerts for "${from}" and keep only alerts that could affect that train.`,
+      "4. Reply in a few lines: the last train with its time and track, one earlier backup, and how long I have until it leaves. Say plainly if I've already missed it.",
+      "Use Eastern time. If the data is sample data, say so in one line.",
+    ].join("\n");
+  },
+};
+
+export const PROMPTS: PromptDef[] = [commuteBriefing, lastTrainHome];

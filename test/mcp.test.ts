@@ -308,7 +308,7 @@ test("elevator_status finds elevator alerts and says when there are none", async
 
 test("commute_briefing prompt is listed and fills in stations", async () => {
   const list = await rpc(app, { jsonrpc: "2.0", id: 1, method: "prompts/list" });
-  assert.deepEqual(list.body.result.prompts.map((p: { name: string }) => p.name), ["commute_briefing"]);
+  assert.deepEqual(list.body.result.prompts.map((p: { name: string }) => p.name), ["commute_briefing", "last_train_home"]);
   const got = await rpc(app, { jsonrpc: "2.0", id: 2, method: "prompts/get", params: { name: "commute_briefing", arguments: { home: "Metropark", away: "Newark Penn" } } });
   const text = got.body.result.messages[0].content.text;
   assert.match(text, /my_commute with home "Metropark" and away "Newark Penn"/);
@@ -401,4 +401,13 @@ test("trip planners skip Amtrak unless include_amtrak is set", async () => {
   assert.doesNotMatch(last.body.result.content[0].text, /AMTRAK|train A\d/);
   const leave = await call("leave_by", { station: "NY", minutes_to_station: 0, to: "TR" });
   assert.doesNotMatch(leave.body.result.content[0].text, /\bA\d{4}\b/);
+});
+
+test("last_train_home prompt fills in the stations", async () => {
+  const got = await rpc(app, { jsonrpc: "2.0", id: 5, method: "prompts/get", params: { name: "last_train_home", arguments: { from: "New York Penn", home: "Metropark" } } });
+  const text = got.body.result.messages[0].content.text;
+  assert.match(text, /last_train from "New York Penn" to "Metropark"/);
+  assert.match(text, /plan_trip/);
+  const noHome = await rpc(app, { jsonrpc: "2.0", id: 6, method: "prompts/get", params: { name: "last_train_home", arguments: { from: "Secaucus" } } });
+  assert.match(noHome.body.result.messages[0].content.text, /COMMUTE_HOME/);
 });

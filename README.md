@@ -36,7 +36,7 @@ data**, so you can try everything before signing up.
 
 Resource: `njt://station/{code}` gives a station's lines and current alerts as JSON.
 
-Prompt: `commute_briefing` gives a short summary of your next trains and any alerts on your stations (optional `home` and `away`).
+Prompts: `commute_briefing` gives a short summary of your next trains and any alerts on your stations (optional `home` and `away`). `last_train_home` finds the last train home tonight from the station you name.
 | `find_station` | Station names to 2-letter codes. Knows nicknames like "Penn Station", "EWR", "Secaucus". |
 
 Station names can be typed naturally; the server matches nicknames and typos.
@@ -56,7 +56,7 @@ Needs Node.js 22.18 or newer (runs the TypeScript directly, no build step).
 
 ```bash
 cd njtransit-mcp
-npm test                                   # 62 tests
+npm test                                   # 63 tests
 npm run try -- next_departures '{"station":"secaucus"}'
 npm run try -- plan_trip '{"from":"metropark","to":"penn station"}'
 npm start                                  # MCP server at http://127.0.0.1:8787/mcp
