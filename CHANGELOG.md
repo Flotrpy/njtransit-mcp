@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.1.19 (Dec 6, 2026)
+- `train_status` now opens with the next stop and how many minutes away it is, then when the train reaches its last stop and how many stops are left. A train that hasn't left yet says how soon it leaves. New fields: `nextStopCode`, `nextStopTime`, `minutesToNextStop`, `stopsLeft`, `minutesToEnd`.
+
 ## 0.1.18 (Dec 5, 2026)
 - New MCP prompt `last_train_home`: pick it in your client and give the station you're at. It finds the last train home tonight, a backup, a trip with one change if no direct train is left, and any alerts at your station. Uses COMMUTE_HOME when you don't name a home station.
 

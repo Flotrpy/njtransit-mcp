@@ -23,7 +23,7 @@ Add new ideas at the bottom.
 - [x] Holiday and weekend note (Dec 3): answers on weekends and major holidays say NJ Transit runs fewer trains that day.
 - [x] Skip Amtrak by default in `plan_trip`, `last_train`, `leave_by` and `my_commute` (Dec 4), with an `include_amtrak` option.
 - [x] MCP prompt `last_train_home` (Dec 5): last train tonight from where you are to your home station, with a backup and alerts.
-- [ ] `train_status` shows the next stop and how many minutes until it gets there.
+- [x] `train_status` shows the next stop and how many minutes until it gets there (Dec 6), plus stops left and when it reaches the end.
 - [ ] `plan_trip` option `arrive_by`: pick trains that get you there by a given time (Eastern), latest departure first.
 - [ ] `trains_near` option `station`: use a station's location instead of latitude/longitude.
 - [ ] `server_status` breaks cache use down by kind of call (boards, stops, alerts, vehicles).

@@ -837,17 +837,33 @@ const trainStatus: ToolDef = {
     const pct = crowding(t.CAPACITY);
     const byCar = cancelled ? null : carCrowding(t.CAPACITY);
 
+    // Minutes until a stop, never below 0 (a train due "now" may be a minute behind its time).
+    const minsUntil = (at: number | undefined) => (at === undefined ? null : Math.max(0, Math.round((at - now) / 60_000)));
+    const nextAt = next ? stopTime(next) : undefined;
+    const end = stops[stops.length - 1];
+    const endAt = stopTime(end);
+    const stopsLeft = next ? stops.length - (lastDeparted + 1) : 0;
+
     let where: string;
     if (cancelled) where = "This train is cancelled.";
-    else if (lastDeparted < 0) where = `Hasn't left ${stops[0].STATIONNAME} yet.`;
-    else if (!next) where = `Has finished its trip at ${stops[stops.length - 1].STATIONNAME}.`;
+    else if (lastDeparted < 0) {
+      where = `Hasn't left ${stops[0].STATIONNAME} yet${nextAt !== undefined ? `; it leaves at ${formatClock(nextAt)} (${relativeMinutes(nextAt, now)})` : ""}.`;
+    } else if (!next) where = `Has finished its trip at ${end.STATIONNAME}.`;
     else {
-      const nt = stopTime(next);
-      where = `Left ${stops[lastDeparted].STATIONNAME}; next stop ${next.STATIONNAME}${nt !== undefined ? ` at ${formatClock(nt)} (${relativeMinutes(nt, now)})` : ""}.`;
+      const mins = minsUntil(nextAt);
+      where =
+        `Next stop: ${next.STATIONNAME}` +
+        (nextAt !== undefined ? ` at ${formatClock(nextAt)}, ${mins === 0 ? "arriving now" : `${mins} min away`}` : "") +
+        `. It last left ${stops[lastDeparted].STATIONNAME}.`;
     }
+    const endLine =
+      !cancelled && next && next !== end && endAt !== undefined
+        ? `Reaches ${end.STATIONNAME} at ${formatClock(endAt)} (${minsUntil(endAt)} min, ${stopsLeft} stops left).`
+        : "";
     const summary = [
       `Train ${t.TRAIN_ID}${t.DESTINATION ? ` to ${t.DESTINATION}` : ""}${t.LINECODE ? ` (${t.LINECODE})` : ""}`,
       where,
+      endLine,
       !cancelled ? (late ? "Running late." : "Running on time.") : "",
       pct != null ? `Crowding: about ${pct}% full (${crowdingWord(pct)}).` : "",
       byCar ? carCrowdingText(byCar) : "",
@@ -868,6 +884,11 @@ const trainStatus: ToolDef = {
       crowdingPercent: pct,
       crowdingByCar: byCar,
       nextStop: next ? next.STATIONNAME : null,
+      nextStopCode: next ? next.STATION_2CHAR : null,
+      nextStopTime: nextAt !== undefined && !cancelled ? formatClock(nextAt) : null,
+      minutesToNextStop: next && !cancelled ? minsUntil(nextAt) : null,
+      stopsLeft: cancelled ? 0 : stopsLeft,
+      minutesToEnd: next && !cancelled ? minsUntil(endAt) : null,
       stops: stops.map((s) => {
         const tm = stopTime(s);
         return {

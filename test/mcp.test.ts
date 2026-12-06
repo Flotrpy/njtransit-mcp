@@ -411,3 +411,15 @@ test("last_train_home prompt fills in the stations", async () => {
   const noHome = await rpc(app, { jsonrpc: "2.0", id: 6, method: "prompts/get", params: { name: "last_train_home", arguments: { from: "Secaucus" } } });
   assert.match(noHome.body.result.messages[0].content.text, /COMMUTE_HOME/);
 });
+
+test("train_status says the next stop and how many minutes away it is", async () => {
+  const near = await call("trains_near", { latitude: 40.5684, longitude: -74.3292, radius_miles: 10 });
+  const moving = near.body.result.structuredContent.trains[0];
+  const r = await call("train_status", { train_id: moving.trainId });
+  const s = r.body.result.structuredContent;
+  assert.equal(typeof s.nextStop, "string");
+  assert.equal(typeof s.minutesToNextStop, "number");
+  assert.ok(s.minutesToNextStop >= 0);
+  assert.ok(s.stopsLeft >= 1);
+  assert.match(r.body.result.content[0].text, /Next stop: .+ (min away|arriving now)/);
+});
